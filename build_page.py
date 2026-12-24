@@ -18,7 +18,7 @@ U={
   "lead":"Sucht euch ein Geschenk aus und reserviert es direkt hier. So sieht jeder, was schon vergeben ist. Danke von Herzen! \u2764\ufe0f",
   "all":"Alle","free":"Noch frei","taken":"Schon vergeben","count":"{f} frei · {t} vergeben · {n} gesamt",
   "reserve":"Reservieren","isTaken":"Vergeben","view":"Ansehen","badge":"Vergeben","by":"reserviert von",
-  "mTitle":"Geschenk reservieren","mName":"Dein Name","mMail":"Deine E-Mail","mSend":"Reservieren","mCancel":"Abbrechen",
+  "mTitle":"Geschenk reservieren","mName":"Dein Name","mMail":"Deine E-Mail","mLang":"Sprache der Bestätigung","mSend":"Reservieren","mCancel":"Abbrechen",
   "mHint":"Anna bekommt eine Benachrichtigung, du eine kurze Bestätigung per E-Mail.",
   "okMsg":"Danke! Reservierung bestätigt \u2764\ufe0f","takenMsg":"Oje, gerade eben reserviert.","mailBad":"Bitte eine gültige E-Mail eingeben.",
   "release":"Doch freigeben?","releaseAsk":"E-Mail, mit der du reserviert hast:","foot":"Mit Liebe gemacht \u2764\ufe0f"},
@@ -26,7 +26,7 @@ U={
   "lead":"Pick a gift and reserve it right here. Everyone can see what's already taken. Thank you from the heart! \u2764\ufe0f",
   "all":"All","free":"Available","taken":"Taken","count":"{f} free · {t} taken · {n} total",
   "reserve":"Reserve","isTaken":"Taken","view":"View","badge":"Taken","by":"reserved by",
-  "mTitle":"Reserve a gift","mName":"Your name","mMail":"Your email","mSend":"Reserve","mCancel":"Cancel",
+  "mTitle":"Reserve a gift","mName":"Your name","mMail":"Your email","mLang":"Confirmation email language","mSend":"Reserve","mCancel":"Cancel",
   "mHint":"Anna gets a notification, you get a short confirmation by email.",
   "okMsg":"Thank you! Reservation confirmed \u2764\ufe0f","takenMsg":"Oh no, just reserved by someone else.","mailBad":"Please enter a valid email.",
   "release":"Release it?","releaseAsk":"The email you reserved with:","foot":"Made with love \u2764\ufe0f"},
@@ -34,7 +34,7 @@ U={
   "lead":"Выберите подарок и зарезервируйте прямо здесь. Все видят, что уже занято. Спасибо от всего сердца! \u2764\ufe0f",
   "all":"Все","free":"Свободно","taken":"Занято","count":"{f} свободно · {t} занято · {n} всего",
   "reserve":"Зарезервировать","isTaken":"Занято","view":"Посмотреть","badge":"Занято","by":"зарезервировал(а)",
-  "mTitle":"Зарезервировать подарок","mName":"Ваше имя","mMail":"Ваша почта","mSend":"Зарезервировать","mCancel":"Отмена",
+  "mTitle":"Зарезервировать подарок","mName":"Ваше имя","mMail":"Ваша почта","mLang":"Язык письма-подтверждения","mSend":"Зарезервировать","mCancel":"Отмена",
   "mHint":"Анне придёт уведомление, вам — короткое подтверждение на почту.",
   "okMsg":"Спасибо! Бронь подтверждена \u2764\ufe0f","takenMsg":"Увы, только что заняли.","mailBad":"Введите корректную почту.",
   "release":"Снять бронь?","releaseAsk":"Почта, с которой вы бронировали:","foot":"Сделано с любовью \u2764\ufe0f"},
@@ -89,6 +89,7 @@ footer{text-align:center;color:var(--soft);font-size:14px;padding:26px 18px 50px
 .modal h3{font-family:Fraunces,serif;margin:0 0 4px;font-size:22px}.modal .it{color:var(--accent);font-weight:700;margin-bottom:14px}
 .modal label{display:block;font-size:14px;color:var(--soft);margin:10px 0 4px}
 .modal input{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font:16px Figtree;background:var(--bg)}
+.mlang{display:flex;gap:6px;margin-top:4px}.mlbtn{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--soft);font:700 14px Figtree;padding:8px;border-radius:9px;cursor:pointer}.mlbtn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .modal .hint{font-size:13px;color:var(--soft);margin:12px 0 4px}
 .mrow{display:flex;gap:8px;margin-top:16px}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;z-index:30;opacity:0;transition:.3s;font-weight:600}
@@ -110,6 +111,8 @@ footer{text-align:center;color:var(--soft);font-size:14px;padding:26px 18px 50px
  <h3 id="mTitle"></h3><div class="it" id="mItem"></div>
  <label id="lName"></label><input id="iName" autocomplete="name">
  <label id="lMail"></label><input id="iMail" type="email" autocomplete="email">
+ <label id="lLang"></label>
+ <div class="mlang" id="mLang"><button type="button" class="mlbtn" data-ml="de">DE</button><button type="button" class="mlbtn" data-ml="en">EN</button><button type="button" class="mlbtn" data-ml="ru">RU</button></div>
  <div class="hint" id="mHint"></div>
  <div class="mrow"><button class="btn look" id="mCancel"></button><button class="btn res" id="mSend"></button></div>
 </div></div>
@@ -119,8 +122,9 @@ const UI=__UI__, API="__API__", WZ="__WZ__";
 let ITEMS=__ITEMS__;           // initial/fallback items (id,t,img,url,shop,small)
 let RES={};                    // {id:{name}}
 let L=localStorage.getItem("bwlLang")||((navigator.language||"de").slice(0,2)); if(!UI[L])L="de";
-let filter="all", modalId=null;
+let filter="all", modalId=null, mailLang=L;
 const $=id=>document.getElementById(id);
+function setMailLang(x){mailLang=x;document.querySelectorAll(".mlbtn").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ml==mailLang));}
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2600);}
 function jsonp(params){return new Promise((res,rej)=>{if(!API){rej("noapi");return;}
  const cb="cb"+Math.random().toString(36).slice(2);const s=document.createElement("script");
@@ -135,7 +139,7 @@ async function load(){ if(!API){applyLang();return;}
 function applyLang(){const u=UI[L];document.documentElement.lang=L;
  ["eyebrow","h1","sub"].forEach(k=>$(k).textContent=u[k]);$("lead").innerHTML=u.lead;
  $("c_all").textContent=u.all;$("c_free").textContent=u.free;$("c_taken").textContent=u.taken;$("foot").innerHTML=u.foot;
- $("mTitle").textContent=u.mTitle;$("lName").textContent=u.mName;$("lMail").textContent=u.mMail;
+ $("mTitle").textContent=u.mTitle;$("lName").textContent=u.mName;$("lMail").textContent=u.mMail;$("lLang").textContent=u.mLang;
  $("mHint").textContent=u.mHint;$("mCancel").textContent=u.mCancel;$("mSend").textContent=u.mSend;
  document.querySelectorAll(".lang").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l==L));
  render();}
@@ -155,12 +159,12 @@ function render(){const u=UI[L];let free=0,taken=0;const g=$("grid");g.innerHTML
    ${tk&&API?`<button class="rel" onclick="release('${it.id}')">${u.release}</button>`:''}</div>`;
   g.appendChild(c);});
  $("count").textContent=u.count.replace("{f}",free).replace("{t}",taken).replace("{n}",ITEMS.length);}
-function openModal(id){modalId=id;const it=ITEMS.find(x=>x.id==id);$("mItem").textContent=it?it.t[L]:"";$("iName").value="";$("iMail").value="";$("ov").classList.add("on");$("iName").focus();}
+function openModal(id){modalId=id;const it=ITEMS.find(x=>x.id==id);$("mItem").textContent=it?it.t[L]:"";$("iName").value="";$("iMail").value="";setMailLang(L);$("ov").classList.add("on");$("iName").focus();}
 function closeModal(){$("ov").classList.remove("on");modalId=null;}
 async function send(){const u=UI[L];const n=$("iName").value.trim(),e=$("iMail").value.trim();
  if(!n){$("iName").focus();return;} if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){toast(u.mailBad);$("iMail").focus();return;}
  $("mSend").disabled=true;
- try{const d=await jsonp("action=reserve&id="+encodeURIComponent(modalId)+"&name="+encodeURIComponent(n)+"&email="+encodeURIComponent(e));
+ try{const d=await jsonp("action=reserve&id="+encodeURIComponent(modalId)+"&name="+encodeURIComponent(n)+"&email="+encodeURIComponent(e)+"&lang="+mailLang);
   if(d&&d.ok){closeModal();toast(u.okMsg);await load();}
   else if(d&&d.reason=="taken"){closeModal();toast(u.takenMsg);await load();}
   else toast("—");}catch(err){toast("—");}finally{$("mSend").disabled=false;}}
@@ -168,6 +172,7 @@ async function release(id){const u=UI[L];const e=prompt(u.releaseAsk);if(e===nul
  try{const d=await jsonp("action=unreserve&id="+encodeURIComponent(id)+"&email="+encodeURIComponent(e.trim()));await load();}catch(err){}}
 document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x==b));render();});
 document.querySelectorAll(".lang").forEach(b=>b.onclick=()=>{L=b.dataset.l;localStorage.setItem("bwlLang",L);applyLang();});
+document.querySelectorAll(".mlbtn").forEach(b=>b.onclick=()=>setMailLang(b.dataset.ml));
 $("mCancel").onclick=closeModal;$("mSend").onclick=send;$("ov").onclick=e=>{if(e.target==$("ov"))closeModal();};
 load(); if(API) setInterval(load,25000);
 </script></body></html>"""
