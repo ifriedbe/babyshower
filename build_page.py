@@ -1,14 +1,40 @@
 #!/usr/bin/env python3
-"""Build the baby-shower registry page (Variant B: reserve via wunschzettel)."""
-import json, os
+"""Build the baby-shower registry page (Variant B) with DE/EN/RU toggle."""
+import json, os, datetime
 HERE=os.path.expanduser("~/babyshower")
 WZ="https://www.wunschzettel.de/Babywunschlist-Anna-und-Ilya"
 items=json.load(open(os.path.join(HERE,"items.json")))
-data=[{"t":it["title"],"img":"images/"+it["local"],"url":it.get("url",""),
+tr=json.load(open(os.path.join(HERE,"translations.json")))
+def titles(t):
+    e=tr.get(t,{}); return {"de":t,"en":e.get("en",t),"ru":e.get("ru",t)}
+data=[{"t":titles(it["title"]),"img":"images/"+it["local"],"url":it.get("url",""),
        "shop":it.get("shop",""),"small":bool(it.get("thumb_only")),
        "reserved":bool(it.get("reserved"))} for it in items if it.get("local")]
-import datetime
 updated=datetime.datetime.now().strftime("%d.%m.%Y, %H:%M")
+
+UI={
+ "de":{"eyebrow":"Zur Geburt · 18.3.2027","h1":"Babywunschliste","sub":"Anna & Ilya · Berlin",
+  "lead":"Sucht euch ein Geschenk aus und klickt auf <b>Reservieren</b> — ihr landet auf unserer Wunschzettel-Liste und tragt euch dort ein. So sieht jeder, was schon vergeben ist. Danke von Herzen! \u2764\ufe0f",
+  "all":"Alle","free":"Noch frei","taken":"Schon vergeben",
+  "count":"{f} frei · {t} vergeben · {n} gesamt",
+  "note":"Der Status „vergeben“ wird regelmäßig vom Wunschzettel übernommen — Stand: "+updated+".",
+  "reserve":"Reservieren","isTaken":"Vergeben","view":"Ansehen","badge":"Vergeben",
+  "foot":"Mit Liebe gemacht \u2764\ufe0f · Reservieren & Status laufen über unseren Wunschzettel."},
+ "en":{"eyebrow":"For the birth · 18 Mar 2027","h1":"Baby Wish List","sub":"Anna & Ilya · Berlin",
+  "lead":"Pick a gift you like and tap <b>Reserve</b> — you'll go to our wishlist and sign up there, so everyone can see what's already taken. Thank you from the heart! \u2764\ufe0f",
+  "all":"All","free":"Available","taken":"Taken",
+  "count":"{f} free · {t} taken · {n} total",
+  "note":"The “taken” status is synced from the wishlist regularly — as of "+updated+".",
+  "reserve":"Reserve","isTaken":"Taken","view":"View","badge":"Taken",
+  "foot":"Made with love \u2764\ufe0f · Reserving & status run via our wishlist."},
+ "ru":{"eyebrow":"К рождению · 18.03.2027","h1":"Список подарков малышу","sub":"Anna & Ilya · Берлин",
+  "lead":"Выберите подарок и нажмите <b>«Зарезервировать»</b> — вы перейдёте в наш список и отметитесь там, чтобы все видели, что уже занято. Спасибо от всего сердца! \u2764\ufe0f",
+  "all":"Все","free":"Свободно","taken":"Занято",
+  "count":"{f} свободно · {t} занято · {n} всего",
+  "note":"Статус «занято» регулярно берётся из списка — по состоянию на "+updated+".",
+  "reserve":"Зарезервировать","isTaken":"Занято","view":"Посмотреть","badge":"Занято",
+  "foot":"Сделано с любовью \u2764\ufe0f · Бронь и статус — через наш список."},
+}
 
 tpl="""<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -21,12 +47,14 @@ tpl="""<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Figtree,system-ui,sans-serif}
 .wrap{max-width:1180px;margin:0 auto;padding:0 18px}
-header{text-align:center;padding:54px 18px 24px;background:radial-gradient(120% 90% at 50% -10%,#fff 0,var(--bg) 60%)}
-.eyebrow{letter-spacing:.32em;text-transform:uppercase;font-size:13px;color:var(--accent);font-weight:700}
-h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(34px,6vw,62px);margin:.18em 0 .1em;line-height:1.02}
-.sub{color:var(--soft);font-size:18px}
-.dove{font-size:40px}
-.lead{max-width:600px;margin:14px auto 0;font-size:16px;color:var(--soft)}
+header{text-align:center;padding:52px 18px 22px;background:radial-gradient(120% 90% at 50% -10%,#fff 0,var(--bg) 60%);position:relative}
+.langs{position:absolute;top:16px;right:16px;display:flex;gap:4px}
+.lang{border:1px solid var(--line);background:var(--card);color:var(--soft);font:700 13px Figtree;padding:6px 10px;border-radius:9px;cursor:pointer}
+.lang[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.eyebrow{letter-spacing:.3em;text-transform:uppercase;font-size:13px;color:var(--accent);font-weight:700}
+h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(32px,6vw,60px);margin:.18em 0 .1em;line-height:1.03}
+.sub{color:var(--soft);font-size:18px}.dove{font-size:40px}
+.lead{max-width:620px;margin:14px auto 0;font-size:16px;color:var(--soft)}
 .bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 0}
 .bar .wrap{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
 .chip{border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Figtree;padding:8px 16px;border-radius:999px;cursor:pointer}
@@ -48,46 +76,57 @@ h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(34px,6vw,6
 .btn{flex:1;border:0;border-radius:11px;padding:11px;font:700 15px Figtree;cursor:pointer;text-decoration:none;text-align:center;display:flex;align-items:center;justify-content:center}
 .res{background:var(--accent);color:#fff}.res:hover{filter:brightness(1.05)}
 .look{background:#f1e8e2;color:var(--ink)}
-.card.taken .res{background:var(--taken);pointer-events:none;opacity:.8}
+.card.taken .res{background:var(--taken);pointer-events:none;opacity:.85}
 footer{text-align:center;color:var(--soft);font-size:14px;padding:26px 18px 50px;line-height:1.7}
-footer a{color:var(--accent)}
-.note{max-width:660px;margin:0 auto 6px;color:var(--soft);font-size:14.5px;text-align:center}
+.note{max-width:680px;margin:0 auto 6px;color:var(--soft);font-size:14.5px;text-align:center}
 </style></head><body>
 <header>
+<div class="langs">
+ <button class="lang" data-l="de">DE</button><button class="lang" data-l="en">EN</button><button class="lang" data-l="ru">RU</button>
+</div>
 <div class="dove">\U0001FD05\U0001F90D</div>
-<div class="eyebrow">Zur Geburt &middot; 18.3.2027</div>
-<h1>Babywunschliste</h1>
-<div class="sub">Anna &amp; Ilya &middot; Berlin</div>
-<p class="lead">Sucht euch ein Geschenk aus und klickt auf <b>Reservieren</b> &mdash; ihr landet auf unserer Wunschzettel-Liste und tragt euch dort ein. So sieht jeder, was schon vergeben ist. Danke von Herzen! \u2764\ufe0f</p>
+<div class="eyebrow" id="eyebrow"></div>
+<h1 id="h1"></h1>
+<div class="sub" id="sub"></div>
+<p class="lead" id="lead"></p>
 </header>
 <div class="bar"><div class="wrap">
-<button class="chip" data-f="all" aria-pressed="true">Alle</button>
-<button class="chip" data-f="free">Noch frei</button>
-<button class="chip" data-f="taken">Schon vergeben</button>
+<button class="chip" data-f="all" aria-pressed="true" id="c_all"></button>
+<button class="chip" data-f="free" id="c_free"></button>
+<button class="chip" data-f="taken" id="c_taken"></button>
 <span class="count" id="count"></span>
 </div></div>
-<div class="wrap"><p class="note">Der Status &bdquo;vergeben&ldquo; wird regelmäßig vom Wunschzettel übernommen &mdash; Stand: __UPD__.</p><div class="grid" id="grid"></div></div>
-<footer>Mit Liebe gemacht \u2764\ufe0f &middot; Reservieren &amp; Status laufen über <a href="__WZ__" target="_blank" rel="noopener">unseren Wunschzettel</a>.</footer>
+<div class="wrap"><p class="note" id="note"></p><div class="grid" id="grid"></div></div>
+<footer id="foot"></footer>
 <script>
-const ITEMS=__ITEMS__;const WZ="__WZ__";
-const grid=document.getElementById('grid');let filter="all";
-function render(){let free=0,taken=0;grid.innerHTML="";
+const ITEMS=__ITEMS__;const WZ="__WZ__";const UI=__UI__;
+let L=localStorage.getItem("bwlLang")||((navigator.language||"de").slice(0,2));if(!UI[L])L="de";
+let filter="all";
+function applyLang(){const u=UI[L];
+ document.documentElement.lang=L;
+ eyebrow.textContent=u.eyebrow;h1.textContent=u.h1;sub.textContent=u.sub;lead.innerHTML=u.lead;
+ c_all.textContent=u.all;c_free.textContent=u.free;c_taken.textContent=u.taken;note.textContent=u.note;foot.textContent=u.foot;
+ document.querySelectorAll('.lang').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l==L));
+ render();}
+function render(){const u=UI[L];let free=0,taken=0;grid.innerHTML="";
  ITEMS.forEach((it)=>{const tk=it.reserved;tk?taken++:free++;
   if(filter=="free"&&tk)return;if(filter=="taken"&&!tk)return;
   const c=document.createElement('div');c.className='card'+(tk?' taken':'');
-  c.innerHTML=`<div class="ph${it.small?' small':''}">${tk?'<span class="badge">Vergeben</span>':''}<img loading="lazy" src="${it.img}" alt=""></div>
-   <div class="body"><div class="t">${it.t}</div>
+  c.innerHTML=`<div class="ph${it.small?' small':''}">${tk?`<span class="badge">${u.badge}</span>`:''}<img loading="lazy" src="${it.img}" alt=""></div>
+   <div class="body"><div class="t">${it.t[L]||it.t.de}</div>
    <div class="meta"><span class="shop">${it.shop||'Shop'}</span></div>
    <div class="row">
-     <a class="btn res" href="${tk?'#':WZ}" ${tk?'':'target="_blank" rel="noopener"'}>${tk?'Vergeben':'Reservieren'}</a>
-     ${it.url?`<a class="btn look" href="${it.url}" target="_blank" rel="noopener">Ansehen</a>`:''}
+     <a class="btn res" href="${tk?'#':WZ}" ${tk?'':'target="_blank" rel="noopener"'}>${tk?u.isTaken:u.reserve}</a>
+     ${it.url?`<a class="btn look" href="${it.url}" target="_blank" rel="noopener">${u.view}</a>`:''}
    </div></div>`;
   grid.appendChild(c);});
- document.getElementById('count').textContent=`${free} frei \u00b7 ${taken} vergeben \u00b7 ${ITEMS.length} gesamt`;}
+ count.textContent=u.count.replace("{f}",free).replace("{t}",taken).replace("{n}",ITEMS.length);}
 document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x==b));render();});
-render();
+document.querySelectorAll('.lang').forEach(b=>b.onclick=()=>{L=b.dataset.l;localStorage.setItem("bwlLang",L);applyLang();});
+applyLang();
 </script></body></html>"""
 out=(tpl.replace("__ITEMS__", json.dumps(data, ensure_ascii=False))
-        .replace("__WZ__", WZ).replace("__UPD__", updated))
+        .replace("__UI__", json.dumps(UI, ensure_ascii=False))
+        .replace("__WZ__", WZ))
 open(os.path.join(HERE,"index.html"),"w").write(out)
-print("wrote index.html,", len(data), "items,", sum(1 for d in data if d['reserved']), "reserved")
+print("wrote index.html,", len(data), "items,", sum(1 for d in data if d['reserved']), "reserved · langs DE/EN/RU")
