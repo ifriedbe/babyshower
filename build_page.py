@@ -4,7 +4,7 @@ If API_URL is empty, the page still works and 'Reservieren' falls back to the wu
 import json, os, datetime
 HERE=os.path.expanduser("~/babyshower")
 WZ="https://www.wunschzettel.de/Babywunschlist-Anna-und-Ilya"
-API_URL=""  # <-- paste the Apps Script /exec URL here (then rebuild) to turn on on-site reservations
+API_URL="https://script.google.com/macros/s/AKfycbxfVd6X35cED2Kx5Fl5-RARMe2mLQeAQ3HHKnqpfWsPsdT9vE0I0rmOFg4HQ8E9qTb7FA/exec"  # <-- paste the Apps Script /exec URL here (then rebuild) to turn on on-site reservations
 items=json.load(open(os.path.join(HERE,"items.json")))
 tr=json.load(open(os.path.join(HERE,"translations.json")))
 def ttl(t):
