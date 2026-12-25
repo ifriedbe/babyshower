@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baby-shower registry page: on-site reservations via Apps Script (JSONP), DE/EN/RU.
+"""Baby-shower registry page: on-site reservations via Apps Script (JSONP), DE/EN/RU/UK.
 If API_URL is empty, the page still works and 'Reservieren' falls back to the wunschzettel."""
 import json, os, datetime
 HERE=os.path.expanduser("~/babyshower")
@@ -8,7 +8,7 @@ API_URL="https://script.google.com/macros/s/AKfycbxfVd6X35cED2Kx5Fl5-RARMe2mLQeA
 items=json.load(open(os.path.join(HERE,"items.json")))
 tr=json.load(open(os.path.join(HERE,"translations.json")))
 def ttl(t):
-    e=tr.get(t,{}); return {"de":t,"en":e.get("en",t),"ru":e.get("ru",t)}
+    e=tr.get(t,{}); return {"de":t,"en":e.get("en",t),"ru":e.get("ru",t),"uk":e.get("uk",t)}
 data=[{"id":str(i),"t":ttl(it["title"]),"img":"images/"+it["local"],"url":it.get("url",""),
        "shop":it.get("shop",""),"small":bool(it.get("thumb_only"))}
       for i,it in enumerate(it for it in items if it.get("local"))]
@@ -38,6 +38,14 @@ U={
   "mHint":"Анне придёт уведомление, вам — короткое подтверждение на почту.",
   "okMsg":"Спасибо! Бронь подтверждена \u2764\ufe0f","takenMsg":"Увы, только что заняли.","mailBad":"Введите корректную почту.",
   "release":"Снять бронь?","releaseAsk":"Почта, с которой вы бронировали:","foot":"Сделано с любовью \u2764\ufe0f"},
+ "uk":{"eyebrow":"До народження · 18.03.2027","h1":"Список подарунків для малюка","sub":"Anna & Ilya · Берлін",
+  "lead":"Оберіть подарунок і зарезервуйте його просто тут. Усі бачать, що вже зайнято. Дякуємо від щирого серця! \u2764\ufe0f",
+  "all":"Усі","free":"Вільно","taken":"Зайнято","count":"{f} вільно · {t} зайнято · {n} усього",
+  "reserve":"Зарезервувати","isTaken":"Зайнято","view":"Переглянути","badge":"Зайнято","by":"зарезервовано:",
+  "mTitle":"Зарезервувати подарунок","mName":"Ваше ім’я","mMail":"Ваша ел. пошта","mLang":"Мова листа-підтвердження","mSend":"Зарезервувати","mCancel":"Скасувати",
+  "mHint":"Анна отримає сповіщення, а ви — коротке підтвердження на пошту.",
+  "okMsg":"Дякуємо! Бронювання підтверджено \u2764\ufe0f","takenMsg":"На жаль, це щойно зарезервували.","mailBad":"Введіть коректну адресу пошти.",
+  "release":"Скасувати бронювання?","releaseAsk":"Пошта, з якою ви бронювали:","foot":"Зроблено з любов’ю \u2764\ufe0f"},
 }
 
 tpl=r"""<!DOCTYPE html><html lang="de"><head><meta charset="utf-8">
@@ -96,7 +104,7 @@ footer{text-align:center;color:var(--soft);font-size:14px;padding:26px 18px 50px
 .toast.on{opacity:1}
 </style></head><body>
 <header>
-<div class="langs"><button class="lang" data-l="de">DE</button><button class="lang" data-l="en">EN</button><button class="lang" data-l="ru">RU</button></div>
+<div class="langs"><button class="lang" data-l="de">DE</button><button class="lang" data-l="en">EN</button><button class="lang" data-l="ru">RU</button><button class="lang" data-l="uk">UA</button></div>
 <div class="dove">🕊️🤍</div>
 <div class="eyebrow" id="eyebrow"></div><h1 id="h1"></h1><div class="sub" id="sub"></div><p class="lead" id="lead"></p>
 </header>
@@ -112,13 +120,14 @@ footer{text-align:center;color:var(--soft);font-size:14px;padding:26px 18px 50px
  <label id="lName"></label><input id="iName" autocomplete="name">
  <label id="lMail"></label><input id="iMail" type="email" autocomplete="email">
  <label id="lLang"></label>
- <div class="mlang" id="mLang"><button type="button" class="mlbtn" data-ml="de">DE</button><button type="button" class="mlbtn" data-ml="en">EN</button><button type="button" class="mlbtn" data-ml="ru">RU</button></div>
+ <div class="mlang" id="mLang"><button type="button" class="mlbtn" data-ml="de">DE</button><button type="button" class="mlbtn" data-ml="en">EN</button><button type="button" class="mlbtn" data-ml="ru">RU</button><button type="button" class="mlbtn" data-ml="uk">UA</button></div>
  <div class="hint" id="mHint"></div>
  <div class="mrow"><button class="btn look" id="mCancel"></button><button class="btn res" id="mSend"></button></div>
 </div></div>
 <div class="toast" id="toast"></div>
 <script>
 const UI=__UI__, API="__API__", WZ="__WZ__";
+const UKT=__UKT__;             // German title -> Ukrainian (the Sheet's optional title_uk column wins)
 let ITEMS=__ITEMS__;           // initial/fallback items (id,t,img,url,shop,small)
 let RES={};                    // {id:{name}}
 let L=localStorage.getItem("bwlLang")||((navigator.language||"de").slice(0,2)); if(!UI[L])L="de";
@@ -133,7 +142,7 @@ function jsonp(params){return new Promise((res,rej)=>{if(!API){rej("noapi");retu
  s.src=API+"?callback="+cb+"&"+params+"&_="+Date.now();document.body.appendChild(s);});}
 async function load(){ if(!API){applyLang();return;}
  try{const d=await jsonp("action=list");
-  if(d&&d.ok){ if(d.items&&d.items.length) ITEMS=d.items.map(x=>({id:x.id,t:{de:x.de,en:x.en,ru:x.ru},img:x.image,url:x.link,shop:x.shop,small:false}));
+  if(d&&d.ok){ if(d.items&&d.items.length) ITEMS=d.items.map(x=>({id:x.id,t:{de:x.de,en:x.en,ru:x.ru,uk:x.uk||UKT[x.de.trim()]||x.de},img:x.image,url:x.link,shop:x.shop,small:false}));
    RES=d.reservations||{}; } }catch(e){}
  applyLang();}
 function applyLang(){const u=UI[L];document.documentElement.lang=L;
@@ -177,6 +186,7 @@ $("mCancel").onclick=closeModal;$("mSend").onclick=send;$("ov").onclick=e=>{if(e
 load(); if(API) setInterval(load,25000);
 </script></body></html>"""
 out=(tpl.replace("__ITEMS__",json.dumps(data,ensure_ascii=False))
+        .replace("__UKT__",json.dumps({k:v["uk"] for k,v in tr.items() if v.get("uk")},ensure_ascii=False))
         .replace("__UI__",json.dumps(U,ensure_ascii=False))
         .replace("__API__",API_URL).replace("__WZ__",WZ))
 open(os.path.join(HERE,"index.html"),"w").write(out)
